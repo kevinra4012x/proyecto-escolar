@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ayuda en materias 3*1</title>
+  <meta name="description" content="Página escolar con opciones de ayuda por materia y tipo de actividad. Animaciones, compatible con móvil y PC." />
+  <style>
+    /* ---------- Reset & base ---------- */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      color: #f6f7fb;
+      background: #0b0f1a;
+      overflow-x: hidden;
+    }
+
+    :root{
+      --glass: rgba(255,255,255,0.08);
+      --glass-strong: rgba(255,255,255,0.12);
+      --border: rgba(255,255,255,0.18);
+      --shadow: 0 10px 30px rgba(0,0,0,0.40);
+      --radius: 18px;
+      --pad: clamp(14px, 2.2vw, 28px);
+      --gap: clamp(10px, 2vw, 18px);
+      --maxw: 1080px;
+      --neon1: #00f5d4;  /* cian */
+      --neon2: #7b2ff7;  /* violeta */
+      --neon3: #ff3d81;  /* fucsia */
+      --neon4: #00e1ff;  /* celeste */
+    }
+
+    /* ---------- Animated background (neon blobs) ---------- */
+    .bg {
+      position: fixed; inset: 0;
+      background: radial-gradient(35vmax 35vmax at 10% 20%, rgba(123,47,247,0.35), transparent 60%),
+                  radial-gradient(30vmax 30vmax at 85% 15%, rgba(0,245,212,0.35), transparent 60%),
+                  radial-gradient(40vmax 40vmax at 30% 85%, rgba(255,61,129,0.30), transparent 60%),
+                  radial-gradient(45vmax 45vmax at 90% 75%, rgba(0,225,255,0.30), transparent 60%),
+                  radial-gradient(60vmax 60vmax at 50% 50%, rgba(255,255,255,0.05), transparent 70%),
+                  #0b0f1a;
+      filter: saturate(1.2) contrast(1.05);
+      z-index: -2;
+    }
+    .bg::before{
+      content: "";
+      position: absolute; inset: -10vmax;
+      background: conic-gradient(from 0deg, var(--neon2), var(--neon3), var(--neon4), var(--neon1), var(--neon2));
+      mix-blend-mode: overlay;
+      opacity: .25;
+      animation: spinHue 36s linear infinite;
+      filter: blur(80px);
+    }
+    @keyframes spinHue{ to { transform: rotate(360deg); } }
+
+    /* Respect reduced motion */
+    @media (prefers-reduced-motion: reduce){
+      .bg::before{ animation: none; }
+    }
+
+    /* ---------- Layout ---------- */
+    .wrap{ display: grid; place-items: center; min-height: 100dvh; padding: var(--pad); }
+    .card{
+      width: min(100%, var(--maxw));
+      background: linear-gradient( to bottom, rgba(255,255,255,0.10), rgba(255,255,255,0.05) );
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px) saturate(120%);
+      -webkit-backdrop-filter: blur(12px) saturate(120%);
+      overflow: clip;
+    }
+
+    header{
+      padding: clamp(16px, 2.5vw, 28px) clamp(16px, 2.5vw, 28px) 0;
+    }
+    .title{
+      font-size: clamp(28px, 4.8vw, 48px);
+      line-height: 1.05;
+      margin: 0 0 8px;
+      letter-spacing: 0.2px;
+      text-shadow: 0 0 18px rgba(0, 225, 255, 0.25);
+    }
+    .subtitle{ opacity: .92; font-size: clamp(14px, 1.6vw, 18px); margin: 0 0 14px; }
+
+    /* ---------- Steps / panes ---------- */
+    .pane{ display: none; padding: 0 clamp(16px, 2.5vw, 28px) clamp(16px, 2.5vw, 28px); }
+    .pane.active{ display: block; animation: fadeSlide .5s ease both; }
+    @keyframes fadeSlide{ from{ opacity:0; transform: translateY(6px) scale(.995);} }
+
+    /* ---------- Buttons ---------- */
+    .grid{ display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--gap); }
+
+    .btn{
+      --glow: 0 0 14px rgba(0, 225, 255, 0.35);
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 100%; padding: 14px 16px;
+      border-radius: 14px; border: 1px solid var(--border);
+      background: linear-gradient(180deg, var(--glass-strong), rgba(255,255,255,0.06));
+      color: #fff; font-weight: 650; letter-spacing: .2px; text-align: center;
+      text-decoration: none; cursor: pointer; user-select: none;
+      box-shadow: var(--glow), inset 0 0 0 1px rgba(255,255,255,0.06);
+      transition: transform .08s ease, box-shadow .2s ease, filter .2s ease;
+      touch-action: manipulation;
+    }
+    .btn:focus-visible{ outline: 3px solid rgba(0, 225, 255, .6); outline-offset: 2px; }
+    .btn:hover{ transform: translateY(-2px); }
+    .btn:active{ transform: translateY(0); filter: brightness(0.95); }
+
+    /* Subjects get distinctive hues */
+    .hue-1{ box-shadow: 0 0 16px rgba(0,225,255,.35); }
+    .hue-2{ box-shadow: 0 0 16px rgba(123,47,247,.35); }
+    .hue-3{ box-shadow: 0 0 16px rgba(255,61,129,.35); }
+    .hue-4{ box-shadow: 0 0 16px rgba(0,245,212,.35); }
+    .hue-5{ box-shadow: 0 0 16px rgba(255,170,0,.35); }
+    .hue-6{ box-shadow: 0 0 16px rgba(0,200,255,.35); }
+    .hue-7{ box-shadow: 0 0 16px rgba(0,255,150,.35); }
+    .hue-8{ box-shadow: 0 0 16px rgba(255,130,0,.35); }
+    .hue-9{ box-shadow: 0 0 16px rgba(160,100,255,.35); }
+    .hue-10{ box-shadow: 0 0 16px rgba(255,0,90,.35); }
+    .hue-11{ box-shadow: 0 0 16px rgba(0,255,230,.35); }
+    .hue-12{ box-shadow: 0 0 16px rgba(255,220,0,.35); }
+
+    /* Tiny top bar for back nav on deeper panes */
+    .topbar{ display: flex; align-items: center; gap: 10px; padding: 12px clamp(16px, 2.5vw, 28px); border-bottom: 1px solid var(--border); background: rgba(0,0,0,.18); }
+    .back{ font-weight: 700; font-size: 14px; }
+
+    /* Footer / helper */
+    .helper{ margin-top: 14px; opacity: .9; font-size: 13px; }
+    .center{ text-align: center; }
+
+    /* WhatsApp CTA */
+    .cta{ display: grid; gap: 12px; margin-top: 16px; }
+    .ghost{ background: transparent; }
+
+    /* Code-like box */
+    .code{
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 14px; line-height: 1.4; white-space: pre-wrap; word-break: break-word;
+    }
+
+    /* Chips */
+    .chips{ display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .chip{ padding: 6px 10px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid var(--border); font-size: 12px; }
+
+  </style>
+</head>
+<body>
+  <div class="bg" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="card" id="app" aria-live="polite">
+      <!-- Top bar (hidden at inicio) -->
+      <div class="topbar" id="topbar" hidden>
+        <button class="btn ghost" id="btnBack" aria-label="Volver">⟵ Volver</button>
+        <div id="crumbs" style="opacity:.85;font-size:13px"></div>
+      </div>
+
+      <header>
+        <h1 class="title">Ayuda en materias 3*1</h1>
+        <p class="subtitle" id="intro">
+          Actualmente, en internet hay muchas herramientas para aprobar las materias correctamente; muchas con inteligencia artificial para hacer trabajos, estudiar para evaluaciones y completar carpetas, etc. El problema es que no todos los usuarios tienen acceso a ellas: porque son de pago, porque no cuentan con un dispositivo lo suficientemente potente, porque simplemente no las conocen, por falta de tiempo o por cualquier otro motivo. En esta página web, programamos y pagamos los servicios necesarios para que puedan desenvolverse en sus materias con facilidad. A continuación aparecerá un conjunto de opciones de materias del curso 3*1. Seleccionen la materia que necesiten aprobar o completar y sigan las indicaciones para que esta sea una solución accesible para todos.
+        </p>
+      </header>
+
+      <!-- PANE 1: Materias -->
+      <section class="pane active" id="pane-materias" aria-label="Listado de materias">
+        <div class="grid" role="list">
+          <button class="btn hue-1"   data-subject="Organizaciones" role="listitem">organizaciones</button>
+          <button class="btn hue-2"   data-subject="Físico-Química" role="listitem">físico química</button>
+          <button class="btn hue-3"   data-subject="Matemáticas" role="listitem">matemáticas</button>
+          <button class="btn hue-4"   data-subject="Lengua" role="listitem">lengua</button>
+          <button class="btn hue-5"   data-subject="EDI" role="listitem">edi</button>
+          <button class="btn hue-6"   data-subject="Inglés" role="listitem">ingles</button>
+          <button class="btn hue-7"   data-subject="Formación Ética y Ciudadana" role="listitem">formación ética y ciudadana</button>
+          <button class="btn hue-8"   data-subject="Historia" role="listitem">historia</button>
+          <button class="btn hue-9"   data-subject="Biología" role="listitem">biología</button>
+          <button class="btn hue-10"  data-subject="Geografía" role="listitem">geografía</button>
+          <button class="btn hue-11"  data-subject="Economía" role="listitem">economía</button>
+          <button class="btn hue-12"  data-subject="Tecnología" role="listitem">tecnología</button>
+        </div>
+        <p class="helper center">Elegí una materia para continuar.</p>
+      </section>
+
+      <!-- PANE 2: Tipo de ayuda -->
+      <section class="pane" id="pane-tipo" aria-label="Elige el tipo de ayuda">
+        <h2 class="subtitle" id="h2-tipo">Necesito ayuda con…</h2>
+        <div class="grid" style="margin-top: 8px;">
+          <button class="btn hue-1" data-help="Carpeta">carpeta</button>
+          <button class="btn hue-3" data-help="Trabajo práctico">trabajo práctico</button>
+          <button class="btn hue-6" data-help="Evaluación (resumen breve)">evaluación (resumen breve)</button>
+          <button class="btn hue-8" data-help="Otro">otro</button>
+        </div>
+        <div class="chips" id="chips-tipo"></div>
+        <p class="helper">Tocá una opción para avanzar. Podés volver atrás en cualquier momento.</p>
+      </section>
+
+      <!-- PANE 3: Explicación + CTA -->
+      <section class="pane" id="pane-explica" aria-label="Cómo funciona">
+        <h2 class="subtitle">Cómo funciona</h2>
+        <div class="code" id="explicacion">
+          Te explicamos cómo funciona esto de manera breve:
+          
+          1) Primero, elegí el botón correspondiente. Si necesitás completar o resolver algo, enviá en ese chat la captura de lo que querés resolver.
+          
+          2) Cuando termines, mandá un mensaje escribiendo <strong>1explicar</strong> y, al lado, indicá las opciones que seleccionaste en esta página web y describí exactamente qué necesitás que las herramientas resuelvan.
+          
+          Ejemplo:
+          
+          1explicar Hola, elegí la ayuda de carpeta en la materia Matemáticas. Necesito completar las operaciones de la foto que acabo de mandar.
+          
+          Al enviarlo, tu pedido será llevado a revisión.
+        </div>
+
+        <div class="chips" id="chips-final"></div>
+
+        <div class="cta">
+          <button class="btn" id="btnCopy">Copiar mensaje sugerido</button>
+          <a class="btn hue-4" id="btnWA" href="https://wa.me/5491139414209" target="_blank" rel="noopener noreferrer">Abrir WhatsApp</a>
+          <button class="btn ghost" id="btnReiniciar">↺ Elegir otra materia</button>
+        </div>
+        <p class="helper center">El botón de WhatsApp abre el chat para continuar el proceso.</p>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    // State
+    let materia = null;
+    let ayuda = null;
+
+    const $ = (q) => document.querySelector(q);
+    const $$ = (q) => Array.from(document.querySelectorAll(q));
+
+    const paneMaterias = $('#pane-materias');
+    const paneTipo     = $('#pane-tipo');
+    const paneExplica  = $('#pane-explica');
+    const topbar       = $('#topbar');
+    const crumbs       = $('#crumbs');
+    const btnBack      = $('#btnBack');
+
+    function showPane(pane){
+      [paneMaterias, paneTipo, paneExplica].forEach(p => p.classList.remove('active'));
+      pane.classList.add('active');
+      const isHome = pane === paneMaterias;
+      topbar.hidden = isHome;
+      updateCrumbs();
+    }
+
+    function updateCrumbs(){
+      const parts = [];
+      if(materia) parts.push('Materia: ' + materia);
+      if(ayuda) parts.push('Ayuda: ' + ayuda);
+      crumbs.textContent = parts.join('  •  ');
+    }
+
+    // Handle subject selection
+    paneMaterias.addEventListener('click', (ev)=>{
+      const b = ev.target.closest('[data-subject]');
+      if(!b) return;
+      materia = b.getAttribute('data-subject');
+      ayuda = null;
+      $('#h2-tipo').textContent = `Necesito ayuda con…`;
+      const chips = $('#chips-tipo');
+      chips.innerHTML = '';
+      chips.insertAdjacentHTML('beforeend', `<span class="chip">Materia: ${materia}</span>`);
+      showPane(paneTipo);
+    });
+
+    // Handle help-type selection
+    paneTipo.addEventListener('click', (ev)=>{
+      const b = ev.target.closest('[data-help]');
+      if(!b) return;
+      ayuda = b.getAttribute('data-help');
+      showExplain();
+      showPane(paneExplica);
+    });
+
+    function showExplain(){
+      const chipsFinal = $('#chips-final');
+      chipsFinal.innerHTML = '';
+      if(materia) chipsFinal.insertAdjacentHTML('beforeend', `<span class="chip">Materia: ${materia}</span>`);
+      if(ayuda)   chipsFinal.insertAdjacentHTML('beforeend', `<span class="chip">Ayuda: ${ayuda}</span>`);
+
+      // Build suggested message
+      const msg = `1explicar Hola, elegí la ayuda de ${ayuda ? ayuda.toLowerCase() : '...'} en la materia ${materia || '...'}. Necesito resolver/completar lo de la captura que acabo de mandar.`;
+      $('#btnCopy').onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(msg);
+          const old = $('#btnCopy').textContent;
+          $('#btnCopy').textContent = '¡Copiado!';
+          setTimeout(()=> $('#btnCopy').textContent = old, 1200);
+        } catch(e){
+          alert('No se pudo copiar. Copiá manualmente este texto:\n\n' + msg);
+        }
+      };
+    }
+
+    // Back button logic
+    btnBack.addEventListener('click', ()=>{
+      if(paneExplica.classList.contains('active')){
+        showPane(paneTipo);
+      } else if(paneTipo.classList.contains('active')){
+        showPane(paneMaterias);
+      }
+    });
+
+    // Reiniciar
+    $('#btnReiniciar').addEventListener('click', ()=>{
+      materia = null; ayuda = null; updateCrumbs(); showPane(paneMaterias);
+    });
+
+    // Keyboard support: ESC to go back
+    window.addEventListener('keydown', (e)=>{
+      if(e.key === 'Escape' && !topbar.hidden) btnBack.click();
+    });
+  </script>
+</body>
+</html>
